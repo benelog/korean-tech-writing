@@ -1,0 +1,73 @@
+# korean-tech-writing
+
+한국어 기술 문서(블로그 글, 책 원고)를 쓰고 교정할 때 적용하는 공통 지침을 담은 Agent Skill 모음이다.
+문체 지침(`korean-tech-writing`)과 AsciiDoc 마크업 규칙(`korean-asciidoc`) 두 스킬로 나뉜다.
+아래 저장소들에서 각각 관리하던 글쓰기 지침의 공통분모를 추출했다.
+
+어조(경어체/문어체), 외래어 관례, 마크업 세부 규칙처럼 저장소마다 다른 항목은
+각 저장소의 `CLAUDE.md`가 우선하고, 이 스킬은 그 사실을 명시한다.
+
+AsciiDoc 공통 마크업 규칙(한글 조사와 이중 백틱, 코드 블록, 앵커 등)은
+별도 스킬 `korean-asciidoc`에 담았다. `.adoc` 파일을 다룰 때 문체 스킬과 함께 트리거된다.
+
+## Claude Code에서 사용하기
+
+이 저장소는 Claude Code 플러그인이자 마켓플레이스다. Claude Code 안에서 두 명령이면 설치된다.
+
+```
+/plugin marketplace add benelog/korean-tech-writing
+/plugin install korean-tech-writing@korean-tech-writing
+```
+
+설치하면 스킬이 `korean-tech-writing:korean-tech-writing`과 `korean-tech-writing:korean-asciidoc`
+두 이름으로 등록된다. 문체 스킬은 "고쳐줘", "다듬어줘", "교정해줘" 같은 요청이나
+`.adoc`·`.md` 원고 편집 시, korean-asciidoc 스킬은 `.adoc` 파일을 다룰 때 자동으로 트리거된다.
+
+### 로컬에서 테스트하기 (git push 전)
+
+```bash
+# 플러그인 구조 검증
+claude plugin validate ./
+
+# 이 디렉터리를 플러그인으로 로드해서 실행
+claude --plugin-dir ./
+```
+
+플러그인 파일을 고친 뒤에는 세션 안에서 `/reload-plugins`로 다시 로드할 수 있다.
+
+## Codex에서 사용하기
+
+OpenAI Codex CLI는 [Agent Skills 표준](https://developers.openai.com/codex/skills)을 지원하므로
+이 저장소의 `SKILL.md`를 수정 없이 그대로 쓸 수 있다.
+Codex는 다음 위치에서 스킬을 자동 발견한다(codex-cli 0.146.0 바이너리 기준으로 확인).
+
+- 전역: `~/.codex/skills/` (정확히는 `$CODEX_HOME/skills/`)
+- 저장소 수준: `<저장소 루트>/.codex/skills/` (저장소마다 커밋해서 팀과 공유 가능)
+
+설치나 복사는 심볼릭 링크로 한다. 
+
+전역 설치 예:
+
+```bash
+git clone git@github.com:benelog/korean-tech-writing.git ~/source/benelog/korean-tech-writing
+mkdir -p ~/.codex/skills
+ln -s ~/source/benelog/korean-tech-writing/skills/korean-tech-writing ~/.codex/skills/korean-tech-writing
+ln -s ~/source/benelog/korean-tech-writing/skills/korean-asciidoc ~/.codex/skills/korean-asciidoc
+```
+
+특정 저장소에서만 쓰려면 그 저장소의 `.codex/skills/` 아래에서 심볼릭 링크로 연결한다.
+
+```bash
+mkdir -p .codex/skills
+ln -s ~/source/benelog/korean-tech-writing/skills/korean-tech-writing .codex/skills/korean-tech-writing
+ln -s ~/source/benelog/korean-tech-writing/skills/korean-asciidoc .codex/skills/korean-asciidoc
+```
+
+사용 방법:
+
+- **자동 트리거**: 프롬프트가 스킬 description과 맞으면 Codex가 알아서 로드한다.
+- **명시적 호출**: 세션에서 `$korean-tech-writing`을 입력하거나 `/skills`로 목록을 확인한다.
+- 스킬이 보이지 않으면 Codex를 재시작한다.
+
+Codex 버전에 따라 탐색 경로가 다를 수 있다(일부 문서는 `.agents/skills/`를 안내한다).
+스킬이 발견되지 않으면 두 경로에 모두 링크를 두거나 `codex --version`을 확인한다.

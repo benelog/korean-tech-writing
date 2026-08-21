@@ -1,0 +1,16 @@
+{
+  "name": "korean-tech-writing",
+  "owner": {
+    "name": "정상혁 (benelog)"
+  },
+  "metadata": {
+    "description": "benelog의 한국어 기술 글쓰기 플러그인 마켓플레이스"
+  },
+  "plugins": [
+    {
+      "name": "korean-tech-writing",
+      "source": "./",
+      "description": "한국어 기술 글쓰기 공통 문체 지침과 교정 워크플로 (블로그 글, 책 원고)"
+    }
+  ]
+}
