@@ -23,6 +23,20 @@ AsciiDoc 공통 마크업 규칙(한글 조사와 이중 백틱, 코드 블록, 
 두 이름으로 등록된다. 문체 스킬은 "고쳐줘", "다듬어줘", "교정해줘" 같은 요청이나
 `.adoc`·`.md` 원고 편집 시, korean-asciidoc 스킬은 `.adoc` 파일을 다룰 때 자동으로 트리거된다.
 
+### 검사 스크립트
+
+문체 스킬에는 금지·주의 표현과 표기 오류 후보를 찾는 스크립트가 들어 있다.
+Python 3만 있으면 되고 다른 의존성은 없다. 결과는 교정 후보 목록이지 판정이 아니다.
+
+```bash
+python3 skills/korean-tech-writing/scripts/lint.py book/            # 전체
+python3 skills/korean-tech-writing/scripts/lint.py --level 금지 book/  # 외래어 오표기·조사 호응처럼 거의 예외 없이 고치는 것만
+python3 skills/korean-tech-writing/scripts/lint.py --summary book/     # 유형별 건수
+```
+
+코드 블록과 인라인 코드, URL은 건너뛴다. 금지 등급이 하나라도 있으면 종료 코드 1을 돌려주므로
+CI나 git hook에 붙일 수 있다.
+
 ### 로컬에서 테스트하기 (git push 전)
 
 ```bash
