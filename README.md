@@ -45,7 +45,7 @@ python3 skills/korean-tech-writing/scripts/lint.py --summary book/          # �
 ```
 # 이 저장소는 '메소드'로 통일했다 (2026-12-05)
 disable = 메소드, 어노테이션
-# 프로젝트 지침의 의도적 예외: 이 문구 안에서 걸린 후보는 보고하지 않는다
+# 프로젝트 지침의 의도적 예외: 이 문구와 겹치는 후보는 보고하지 않는다
 allow = 조립 지점, 사실상 표준
 ```
 

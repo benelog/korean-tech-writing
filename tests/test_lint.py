@@ -180,6 +180,9 @@ class Suppression(unittest.TestCase):
     def test_allow(self):
         self.assertNotIn("지점", ids("조립 지점에서 만든다", allow=["조립 지점"]))
         self.assertIn("지점", ids("이 지점에서 만든다", allow=["조립 지점"]))
+        # 걸린 범위가 조사까지 포함해 문구보다 길어도 겹치면 숨긴다
+        self.assertNotIn("축", ids("첫째 축은 난이도다", allow=["첫째 축"]))
+        self.assertIn("축", ids("둘째 축은 비용이다", allow=["첫째 축"]))
 
     def test_levels(self):
         self.assertNotIn("에 대한", ids("질문에 대한 답", level="검토"))

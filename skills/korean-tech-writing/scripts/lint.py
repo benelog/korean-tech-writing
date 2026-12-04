@@ -20,7 +20,7 @@ references/banned-expressions.md 와 references/orthography.md 의 규칙 가운
 저장소 설정 파일 .korean-lint (현재 디렉터리에서 위로 올라가며 찾는다):
     # 이 저장소는 '메소드'로 통일했다
     disable = 메소드, 어노테이션
-    # 의도적으로 남긴 표현: 이 문구 안에서 걸린 후보는 보고하지 않는다
+    # 의도적으로 남긴 표현: 이 문구와 겹치는 후보는 보고하지 않는다
     allow = 조립 지점, 사실상 표준
 
 원고 안의 무시 주석 (AsciiDoc은 //, Markdown은 <!-- -->):
@@ -375,7 +375,7 @@ class Config:
         for phrase in self.allow:
             i = line.find(phrase)
             while i != -1:
-                if i <= start and end <= i + len(phrase):
+                if i < end and start < i + len(phrase):  # 문구와 겹치면 숨긴다("첫째 축"이 "축은"을 덮도록)
                     return True
                 i = line.find(phrase, i + 1)
         return False
