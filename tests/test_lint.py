@@ -1,0 +1,247 @@
+"""lint.py 회귀 테스트. 실행: python3 -m unittest discover tests"""
+
+import importlib.util
+import pathlib
+import re
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SKILL = ROOT / "skills" / "korean-tech-writing"
+REFS = SKILL / "references"
+
+_spec = importlib.util.spec_from_file_location("lint", SKILL / "scripts" / "lint.py")
+lint = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(lint)
+
+
+def ids(text, adoc=False, level="참고", **cfg):
+    config = lint.Config(min_level=level, **cfg)
+    return {h.id for h in lint.scan_lines(text.splitlines(), adoc, config)}
+
+
+class MustHit(unittest.TestCase):
+    CASES = [
+        ("어플리케이션 서버", "어플리케이션"),
+        ("메소드를 호출한다", "메소드"),
+        ("포맷터를 쓴다", "포맷터"),
+        ("뉴톤의 법칙", "뉴톤"),
+        ("요청을 한 배치로 묶는다", "묶다"),
+        ("둘을 묶고", "묶다"),
+        ("셋을 묶었다", "묶다"),
+        ("커넥션에 묶여 있다", "묶다"),
+        ("트래픽이 터지면", "터지다"),
+        ("여러 겹의 지식", "겹"),
+        ("이 틀을 쓰면", "틀"),
+        ("보행률(cadence)를 잰다", "괄호 조사"),
+        ("우라늄 235은", "숫자 조사"),
+        ("p186와도 비교한다", "숫자 조사"),
+        ("문법이였다", "이였다"),
+        ("알려드릴께요", "ㄹ께요"),
+        ("적절하지 않는가", "않는가"),
+        ("역할을 꺼려하는 사람", "꺼려하다"),
+        ("가능한 빨리 끝낸다", "가능한 한"),
+        ("RDB외의 저장소", "외"),
+        ("그건 안되었다", "안 되다"),
+        ("하고 싶어 하더라구요", "더라구요"),
+        ("머리속에 그린다", "머릿속"),
+        ("문제되는 부분", "문제되다"),
+        ("오래 간다", "오래 가다"),
+        ("여섯번째 항목", "번째"),
+        ("질문에 대한 답", "에 대한"),
+        ("기능을 가진다", "가진다"),
+    ]
+
+    def test_cases(self):
+        for text, rid in self.CASES:
+            with self.subTest(text=text):
+                self.assertIn(rid, ids(text))
+
+
+class MustNotHit(unittest.TestCase):
+    CASES = [
+        ("이 값은 데이터지만 저 값은 컴퓨터지요", "터지다"),
+        ("두 구간이 겹쳐 있고 겹친 부분이 겹칠 수 있다", "겹"),
+        ("결과 값이 틀린 경우", "틀"),
+        ("이 틀린 답을 보라", "틀"),
+        ("그는 아이였다", "이였다"),
+        ("이 함수는 왜 동작하지 않는가", "않는가"),
+        ("인터페이스의 묶음", "묶다"),
+        ("아들께 드렸다", "ㄹ께요"),
+        ("기능이 제안된다", "안 되다"),
+        ("Java 8은 오래됐다", "숫자 조사"),
+        ("H2는 인메모리 DB다", "숫자 조사"),
+        ("비율 3.5는 높다", "숫자 조사"),
+        ("1,000은 많다", "숫자 조사"),
+        ("예외의 경우", "외"),
+        ("가능한 한 빨리", "가능한 한"),
+        ("머리 속도가 빠르다", "머릿속"),
+    ]
+
+    def test_cases(self):
+        for text, rid in self.CASES:
+            with self.subTest(text=text):
+                self.assertNotIn(rid, ids(text))
+
+
+class AsciidocMarkup(unittest.TestCase):
+    def test_broken(self):
+        for text, rid in [
+            ("`usage`는 값이다", "백틱 조사"),
+            ("값은`usage` 이다", "백틱 조사"),
+            ("*벡터*를 쓴다", "강조 조사"),
+            ("_기울임_은 드물다", "강조 조사"),
+        ]:
+            with self.subTest(text=text):
+                self.assertIn(rid, ids(text, adoc=True))
+
+    def test_ok(self):
+        for text in [
+            "``usage``는 값이다",
+            "**벡터**는 크기다",
+            "`read()` 메서드",
+            "`a` 와 `가나` 값",
+            "* 목록 항목 *강조* 다음",
+            "snake_case_name을 본다",
+            "<<chapter-2>>에서 다룬다",
+            "https://example.com[`a`를]를 보라",
+        ]:
+            with self.subTest(text=text):
+                self.assertFalse({"백틱 조사", "강조 조사"} & ids(text, adoc=True))
+
+    def test_markdown_not_checked(self):
+        self.assertNotIn("백틱 조사", ids("`usage`는 값이다", adoc=False))
+
+
+class Blocks(unittest.TestCase):
+    def test_adoc_skipped_blocks(self):
+        for delim in ["----", "------", "....", "++++", "////", "____", "```"]:
+            with self.subTest(delim=delim):
+                self.assertEqual(ids(f"{delim}\n메소드\n{delim}\n", adoc=True), set())
+
+    def test_adoc_prose_blocks_checked(self):
+        for delim in ["====", "****", "--"]:
+            with self.subTest(delim=delim):
+                self.assertIn("메소드", ids(f"{delim}\n메소드\n{delim}\n", adoc=True))
+
+    def test_adoc_comment_and_meta(self):
+        self.assertEqual(ids("// 메소드\n:attr: 메소드\n[source,메소드]\n", adoc=True), set())
+
+    def test_markdown(self):
+        self.assertEqual(ids("---\ntitle: 메소드\n---\n본문\n"), set())
+        self.assertEqual(ids("````\n```\n메소드\n```\n````\n"), set())
+        self.assertEqual(ids("<!--\n메소드\n-->\n"), set())
+        self.assertIn("메소드", ids("```\n코드\n```\n메소드\n"))
+
+
+class Suppression(unittest.TestCase):
+    def test_ignore_next_line(self):
+        text = "// korean-lint: ignore 메소드\n메소드를 쓴다.\n메소드를 쓴다.\n"
+        hits = lint.scan_lines(text.splitlines(), True, lint.Config())
+        self.assertEqual([h.no for h in hits], [3])
+
+    def test_ignore_all_markdown(self):
+        self.assertEqual(ids("<!-- korean-lint: ignore -->\n메소드를 낡은\n"), set())
+
+    def test_ignore_other_rule(self):
+        self.assertIn("메소드", ids("// korean-lint: ignore 축\n메소드\n", adoc=True))
+
+    def test_off_on(self):
+        text = "// korean-lint: off\n메소드\n// korean-lint: on\n디렉토리\n"
+        self.assertEqual(ids(text, adoc=True), {"디렉토리"})
+
+    def test_disable(self):
+        self.assertNotIn("메소드", ids("메소드", disabled={"메소드"}))
+        self.assertEqual(ids("메소드 디렉토리", disabled={"외래어"}), set())
+
+    def test_only(self):
+        self.assertEqual(ids("메소드가 무너진다", only={"은유동사"}), {"무너지다"})
+
+    def test_allow(self):
+        self.assertNotIn("지점", ids("조립 지점에서 만든다", allow=["조립 지점"]))
+        self.assertIn("지점", ids("이 지점에서 만든다", allow=["조립 지점"]))
+
+    def test_levels(self):
+        self.assertNotIn("에 대한", ids("질문에 대한 답", level="검토"))
+        self.assertEqual(ids("메소드가 무너진다", level="금지"), {"메소드"})
+
+    def test_config_file(self):
+        import tempfile, os
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, ".korean-lint")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write("# 주석\ndisable = 메소드, 공간은유\nallow = 사실상 표준\n")
+            disabled, allow = lint.read_config_file(p)
+            self.assertEqual(disabled, {"메소드", "공간은유"})
+            self.assertEqual(allow, ["사실상 표준"])
+            sub = os.path.join(d, "a", "b")
+            os.makedirs(sub)
+            self.assertEqual(lint.find_config_file(sub), p)
+
+    def test_rule_ids_unique(self):
+        rule_ids = [r.id for r in lint.COMPILED] + list(lint.CUSTOM_RULES)
+        self.assertEqual(len(rule_ids), len(set(rule_ids)))
+
+
+def table_rows(md_path, heading):
+    """heading 절 아래 첫 표의 (왼쪽 열, 오른쪽 열) 쌍."""
+    rows, inside = [], False
+    for line in md_path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("#"):
+            if inside and rows:
+                break
+            inside = line.lstrip("#").strip() == heading
+            continue
+        if inside and line.startswith("|") and "---" not in line:
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if cells[0] != "쓴다":
+                rows.append((cells[0], cells[1]))
+    return rows
+
+
+def arrow_pairs(md_path):
+    """'"고칠 문장" → "고친 문장"' 또는 '`고칠` → `고친`' 꼴의 예시 쌍."""
+    text = md_path.read_text(encoding="utf-8")
+    pairs = re.findall(r'"([^"\n]+)"\s*→\s*"([^"\n]+)"', text)
+    pairs += re.findall(r"`([^`\n]+)`\s*→\s*`([^`\n]+)`", text)
+    return pairs
+
+
+class ReferenceSync(unittest.TestCase):
+    """references의 표와 예시가 lint 규칙과 어긋나지 않는지 본다."""
+
+    def test_spelling_tables(self):
+        for heading in ["외래어 표기", "고유명사"]:
+            rows = table_rows(REFS / "orthography.md", heading)
+            self.assertTrue(rows, heading)
+            for good, bad in rows:
+                for word in good.split(", "):
+                    with self.subTest(good=word):
+                        self.assertEqual(ids(word, level="금지"), set())
+                for word in bad.split(", "):
+                    with self.subTest(bad=word):
+                        self.assertTrue(ids(word, level="금지"), f"lint가 '{word}'를 잡지 못한다")
+
+    def test_spacing_examples(self):
+        text = (REFS / "orthography.md").read_text(encoding="utf-8")
+        section = text.split("## 자주 틀리는 띄어쓰기·표기")[1].split("\n## ")[0]
+        pairs = re.findall(r'"([^"\n]+)"(?:\([^)]*\))?\s*→\s*"([^"\n]+)"', section)
+        self.assertGreater(len(pairs), 5)
+        for bad, good in pairs:
+            with self.subTest(bad=bad):
+                found = ids(bad, level="검토")
+                self.assertTrue(found, f"lint가 '{bad}'를 잡지 못한다")
+                self.assertFalse(found & ids(good, level="검토"), good)
+
+    def test_rewrites_do_not_reintroduce(self):
+        """고친 문장이 고칠 문장과 같은 규칙에 걸리면 예시나 규칙이 틀렸다."""
+        for name in ["banned-expressions.md", "orthography.md"]:
+            for bad, good in arrow_pairs(REFS / name):
+                with self.subTest(file=name, bad=bad):
+                    self.assertFalse(ids(bad, level="검토") & ids(good, level="검토"), good)
+        for bad, good in arrow_pairs(SKILL / "SKILL.md"):
+            with self.subTest(file="SKILL.md", bad=bad):
+                self.assertFalse(ids(bad, level="검토") & ids(good, level="검토"), good)
+
+
+if __name__ == "__main__":
+    unittest.main()

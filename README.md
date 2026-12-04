@@ -29,13 +29,28 @@ AsciiDoc 공통 마크업 규칙(한글 조사와 이중 백틱, 코드 블록, 
 Python 3만 있으면 되고 다른 의존성은 없다. 결과는 교정 후보 목록이지 판정이 아니다.
 
 ```bash
-python3 skills/korean-tech-writing/scripts/lint.py book/            # 전체
-python3 skills/korean-tech-writing/scripts/lint.py --level 금지 book/  # 외래어 오표기·조사 호응처럼 거의 예외 없이 고치는 것만
-python3 skills/korean-tech-writing/scripts/lint.py --summary book/     # 유형별 건수
+python3 skills/korean-tech-writing/scripts/lint.py book/                  # 금지 + 검토 (기본)
+python3 skills/korean-tech-writing/scripts/lint.py --level 금지 book/       # 외래어 오표기·조사 호응처럼 거의 예외 없이 고치는 것만
+python3 skills/korean-tech-writing/scripts/lint.py --level 참고 book/       # "~에 대한" 같은 흔한 번역투까지
+python3 skills/korean-tech-writing/scripts/lint.py --only 은유동사 book/     # 유형·규칙 id로 좁히기
+python3 skills/korean-tech-writing/scripts/lint.py --summary book/          # 규칙별 건수
 ```
 
-코드 블록과 인라인 코드, URL은 건너뛴다. 금지 등급이 하나라도 있으면 종료 코드 1을 돌려주므로
-CI나 git hook에 붙일 수 있다.
+코드 블록, 주석, 인용 블록, 인라인 코드, URL은 건너뛴다. `.adoc` 파일에서는 한글 조사가 바로 붙어
+렌더링이 깨지는 단일 백틱·강조 마크업(`` `usage`는 ``, `*벡터*를`)도 잡는다.
+금지 등급이 하나라도 있으면 종료 코드 1을 돌려주므로 CI나 git hook에 붙일 수 있다.
+
+저장소마다 다른 결정은 원고 저장소 루트의 `.korean-lint`에 적는다. 출력의 `[등급/유형:규칙 id]`에 나온 id를 쓴다.
+
+```
+# 이 저장소는 '메소드'로 통일했다 (2026-12-05)
+disable = 메소드, 어노테이션
+# 프로젝트 지침의 의도적 예외: 이 문구 안에서 걸린 후보는 보고하지 않는다
+allow = 조립 지점, 사실상 표준
+```
+
+한 줄만 예외로 두려면 바로 앞 줄에 `// korean-lint: ignore 규칙id`(Markdown은 `<!-- korean-lint: ignore -->`)를 쓴다.
+`// korean-lint: off`와 `// korean-lint: on` 사이 구간은 통째로 건너뛴다.
 
 ### 로컬에서 테스트하기 (git push 전)
 
@@ -48,6 +63,13 @@ claude --plugin-dir ./
 ```
 
 플러그인 파일을 고친 뒤에는 세션 안에서 `/reload-plugins`로 다시 로드할 수 있다.
+
+검사 스크립트를 고쳤으면 회귀 테스트를 돌린다. references의 표기 표와 `→` 예시 쌍이
+lint 규칙과 어긋나는지도 함께 검사한다. GitHub Actions에서도 push마다 같은 테스트가 돈다.
+
+```bash
+python3 -m unittest discover tests
+```
 
 ## Codex에서 사용하기
 
