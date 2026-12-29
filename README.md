@@ -1,6 +1,6 @@
 # korean-tech-writing
 
-한국어 기술 문서(블로그 글, 책 원고)를 쓰고 교정할 때 적용하는 공통 지침을 담은 Agent Skill 모음이다.
+한국어 기술 문서(블로그 글, 책 원고)를 작성하고 교정할 때 적용하는 공통 지침을 제공하는 Agent Skill 모음이다.
 문체 지침(`korean-tech-writing`)과 AsciiDoc 마크업 규칙(`korean-asciidoc`) 두 스킬로 나뉜다.
 아래 저장소들에서 각각 관리하던 글쓰기 지침의 공통분모를 추출했다.
 
@@ -40,7 +40,7 @@ python3 skills/korean-tech-writing/scripts/lint.py --summary book/          # �
 렌더링이 깨지는 단일 백틱·강조 마크업(`` `usage`는 ``, `*벡터*를`)도 잡는다.
 금지 등급이 하나라도 있으면 종료 코드 1을 돌려주므로 CI나 git hook에 붙일 수 있다.
 
-저장소마다 다른 결정은 원고 저장소 루트의 `.korean-lint`에 적는다. 출력의 `[등급/유형:규칙 id]`에 나온 id를 쓴다.
+저장소마다 다른 결정은 원고 저장소 루트의 `.korean-lint`에 등록한다. 출력의 `[등급/유형:규칙 id]`에 나온 id를 사용한다.
 
 ```
 # 이 저장소는 '메소드'로 통일했다 (2026-12-05)
@@ -49,7 +49,7 @@ disable = 메소드, 어노테이션
 allow = 조립 지점, 사실상 표준
 ```
 
-한 줄만 예외로 두려면 바로 앞 줄에 `// korean-lint: ignore 규칙id`(Markdown은 `<!-- korean-lint: ignore -->`)를 쓴다.
+한 줄만 예외로 두려면 바로 앞 줄에 `// korean-lint: ignore 규칙id`(Markdown은 `<!-- korean-lint: ignore -->`)를 추가한다.
 `// korean-lint: off`와 `// korean-lint: on` 사이 구간은 통째로 건너뛴다.
 
 ### 로컬에서 테스트하기 (git push 전)
@@ -74,7 +74,7 @@ python3 -m unittest discover tests
 ## Codex에서 사용하기
 
 OpenAI Codex CLI는 [Agent Skills 표준](https://developers.openai.com/codex/skills)을 지원하므로
-이 저장소의 `SKILL.md`를 수정 없이 그대로 쓸 수 있다.
+이 저장소의 `SKILL.md`를 수정 없이 그대로 사용할 수 있다.
 Codex는 다음 위치에서 스킬을 자동 발견한다(codex-cli 0.146.0 바이너리 기준으로 확인).
 
 - 전역: `~/.codex/skills/` (정확히는 `$CODEX_HOME/skills/`)
@@ -91,7 +91,7 @@ ln -s ~/source/benelog/korean-tech-writing/skills/korean-tech-writing ~/.codex/s
 ln -s ~/source/benelog/korean-tech-writing/skills/korean-asciidoc ~/.codex/skills/korean-asciidoc
 ```
 
-특정 저장소에서만 쓰려면 그 저장소의 `.codex/skills/` 아래에서 심볼릭 링크로 연결한다.
+특정 저장소에서만 사용하려면 그 저장소의 `.codex/skills/` 아래에서 심볼릭 링크로 연결한다.
 
 ```bash
 mkdir -p .codex/skills
