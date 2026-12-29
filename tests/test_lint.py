@@ -287,7 +287,7 @@ def table_rows(md_path, heading):
             continue
         if inside and line.startswith("|") and "---" not in line:
             cells = [c.strip() for c in line.strip("|").split("|")]
-            if cells[0] != "쓴다":
+            if cells[0] != "바른 표기":
                 rows.append((cells[0], cells[1]))
     return rows
 
